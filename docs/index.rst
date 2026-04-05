@@ -1,4 +1,4 @@
-<![CDATA[django-subscription-midtrans
+django-subscription-midtrans
 ============================
 
 **A production-ready Django package for subscription billing with Midtrans Core API integration.**
@@ -85,4 +85,3 @@ Indices and tables
 * :ref:`genindex`
 * :ref:`modindex`
 * :ref:`search`
-]]>

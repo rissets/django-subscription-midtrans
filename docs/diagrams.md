@@ -1,4 +1,4 @@
-<![CDATA[# Architecture Diagrams
+# Architecture Diagrams
 
 All diagrams use a dark theme with white text. View the full source and rendered diagrams in [docs/diagrams/README.md](../diagrams/README.md).
 
@@ -86,4 +86,3 @@ erDiagram
 ```
 
 For the complete set of 11 diagrams including payment flows, webhook processing, Celery task scheduling, and the example app page flow, see [docs/diagrams/README.md](../diagrams/README.md).
-]]>

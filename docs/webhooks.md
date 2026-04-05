@@ -1,4 +1,4 @@
-<![CDATA[# Webhook Processing
+# Webhook Processing
 
 ## Overview
 
@@ -121,4 +121,3 @@ curl -X POST http://localhost:8000/api/subscriptions/webhook/notification/ \
     "transaction_id": "test-txn-id"
   }'
 ```
-]]>

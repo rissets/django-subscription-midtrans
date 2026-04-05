@@ -1,4 +1,4 @@
-<![CDATA[# REST API Reference
+# REST API Reference
 
 All endpoints are prefixed with wherever you mount the subscription URLs (e.g., `/api/subscriptions/`).
 
@@ -341,4 +341,3 @@ Create a new wallet top-up.
   }
 }
 ```
-]]>

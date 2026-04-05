@@ -1,4 +1,4 @@
-<![CDATA[# Installation
+# Installation
 
 ## From PyPI
 
@@ -45,4 +45,3 @@ The package automatically installs these dependencies:
 >>> subscriptions.default_app_config
 'subscriptions.apps.SubscriptionsConfig'
 ```
-]]>

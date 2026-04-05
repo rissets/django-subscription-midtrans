@@ -1,4 +1,4 @@
-<![CDATA[# Models
+# Models
 
 All models use UUIDv4 primary keys and include `created_at`/`updated_at` timestamps via the `TimeStampedModel` abstract base class.
 
@@ -263,4 +263,3 @@ Top-up request linked to a Midtrans payment for crediting wallet.
 ## Entity Relationship Diagram
 
 See {doc}`diagrams` for the full ER diagram of all models.
-]]>

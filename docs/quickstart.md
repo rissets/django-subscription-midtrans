@@ -1,4 +1,4 @@
-<![CDATA[# Quick Start
+# Quick Start
 
 ## 1. Add to INSTALLED_APPS
 
@@ -165,4 +165,3 @@ celery -A config beat -l info --scheduler django_celery_beat.schedulers:Database
 - See {doc}`configuration` for all available settings
 - See {doc}`api` for API endpoint reference
 - See {doc}`example_app` for the demonstration application
-]]>

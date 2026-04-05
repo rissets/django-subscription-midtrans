@@ -1,4 +1,4 @@
-<![CDATA[# Middleware
+# Middleware
 
 ## SubscriptionAccessMiddleware
 
@@ -67,4 +67,3 @@ SUBSCRIPTION_SETTINGS = {
 - `GET /app/dashboard/` → requires subscription (redirect to `/subscribe/` if missing)
 - `GET /api/v1/public/` → not protected
 - `GET /admin/` → not protected (and staff bypass anyway)
-]]>

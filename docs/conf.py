@@ -1,4 +1,4 @@
-<![CDATA[# Sphinx documentation build configuration file
+# Sphinx documentation build configuration file
 
 import os
 import sys
@@ -6,23 +6,24 @@ import sys
 # Add project root to path for autodoc
 sys.path.insert(0, os.path.abspath(".."))
 
-# -- Django setup for autodoc --
-os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
-
-import django
-django.setup()
+# -- Django setup for autodoc (optional, gracefully skipped on RTD) --
+try:
+    os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
+    import django
+    django.setup()
+    _django_available = True
+except Exception:
+    _django_available = False
 
 # -- Project information --
 project = "django-subscription-midtrans"
 copyright = "2026, rissets"
 author = "rissets"
-release = "0.1.0"
-version = "0.1.0"
+release = "0.1.3"
+version = "0.1.3"
 
 # -- General configuration --
 extensions = [
-    "sphinx.ext.autodoc",
-    "sphinx.ext.autosummary",
     "sphinx.ext.viewcode",
     "sphinx.ext.intersphinx",
     "sphinx.ext.napoleon",
@@ -30,6 +31,11 @@ extensions = [
     "sphinx_copybutton",
     "myst_parser",
 ]
+
+# Only enable autodoc when Django is available
+if _django_available:
+    extensions.insert(0, "sphinx.ext.autodoc")
+    extensions.insert(1, "sphinx.ext.autosummary")
 
 templates_path = ["_templates"]
 exclude_patterns = ["_build", "Thumbs.db", ".DS_Store"]
@@ -85,4 +91,3 @@ html_theme_options = {
     "sidebar_hide_name": False,
     "navigation_with_keys": True,
 }
-]]>

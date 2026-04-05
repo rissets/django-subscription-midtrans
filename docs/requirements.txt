@@ -1,8 +1,7 @@
-<![CDATA[# Sphinx docs requirements
+# Sphinx docs requirements
 sphinx>=7.0
 furo>=2024.0
 sphinxcontrib-mermaid>=0.9
 sphinx-copybutton>=0.5
 myst-parser>=2.0
 sphinx-autobuild>=2024.0
-]]>

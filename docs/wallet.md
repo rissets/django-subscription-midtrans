@@ -1,4 +1,4 @@
-<![CDATA[# Wallet System
+# Wallet System
 
 The wallet system allows users to maintain a balance that can be used to pay for subscriptions, providing an alternative to direct Midtrans payments.
 
@@ -144,4 +144,3 @@ def on_debit(sender, instance, **kwargs):
     """Any negative wallet transaction."""
     print(f"Wallet debited: {instance.amount}")
 ```
-]]>

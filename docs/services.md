@@ -1,4 +1,4 @@
-<![CDATA[# Services
+# Services
 
 The service layer is the single entry point for all business logic. It orchestrates interactions between Django models and the Midtrans API.
 
@@ -271,4 +271,3 @@ subscription = wallet_service.create_subscription_from_wallet(
     customer_details={"first_name": "John", "email": "john@example.com"},
 )
 ```
-]]>

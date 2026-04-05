@@ -1,4 +1,4 @@
-<![CDATA[# Architecture & Workflow Diagrams
+# Architecture & Workflow Diagrams
 
 All diagrams use Mermaid syntax with dark theme styling.
 
@@ -737,4 +737,3 @@ flowchart TB
     style WALLET fill:#6f42c1,stroke:#ffffff,stroke-width:2px,color:#ffffff
     style WEBHOOK_SIM fill:#d73a49,stroke:#ffffff,stroke-width:2px,color:#ffffff
 ```
-]]>

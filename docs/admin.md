@@ -1,4 +1,4 @@
-<![CDATA[# Admin Dashboard
+# Admin Dashboard
 
 The `subscriptions` package includes a rich admin interface built with [Django Unfold](https://github.com/unfoldadmin/django-unfold), providing a modern admin experience for managing subscriptions.
 
@@ -110,4 +110,3 @@ class CustomPlanAdmin(PlanAdmin):
 ### Unfold Configuration
 
 The Unfold theme is configured in `settings.py` under the `UNFOLD` dictionary. See the [Django Unfold documentation](https://unfoldadmin.com/) for customization options.
-]]>

@@ -1,4 +1,4 @@
-<![CDATA[# Contributing
+# Contributing
 
 ## Development Setup
 
@@ -61,4 +61,3 @@ Open an issue on GitHub with:
 - Steps to reproduce
 - Expected vs actual behavior
 - Relevant logs or tracebacks
-]]>

@@ -1,4 +1,4 @@
-<![CDATA[# Production Deployment
+# Production Deployment
 
 ## Environment Variables
 
@@ -204,4 +204,3 @@ Use [Flower](https://flower.readthedocs.io/) for Celery task monitoring:
 pip install flower
 celery -A config flower --port=5555
 ```
-]]>

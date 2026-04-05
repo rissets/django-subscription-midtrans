@@ -1,4 +1,4 @@
-<![CDATA[# Example Application
+# Example Application
 
 The project includes a full-featured example application demonstrating all `subscriptions` package capabilities. The example app uses server-side rendered templates with **Tailwind CSS** and **Alpine.js**.
 
@@ -99,4 +99,3 @@ Registers all Celery periodic tasks in Django Celery Beat:
 ```bash
 python manage.py setup_periodic_tasks
 ```
-]]>

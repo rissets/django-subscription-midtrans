@@ -1,4 +1,4 @@
-<![CDATA[# Celery Tasks
+# Celery Tasks
 
 All tasks are defined in `subscriptions.tasks` and are designed to run via Celery Beat (periodic scheduling).
 
@@ -112,4 +112,3 @@ Processes queued email notifications and sends them via Django's `send_mail()`. 
 After `setup_periodic_tasks`, you can modify schedules in the Django admin under "Periodic Tasks" (Celery section).
 
 You can also override the setup command or add custom tasks by subclassing the management command.
-]]>

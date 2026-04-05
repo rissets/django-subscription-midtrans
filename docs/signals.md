@@ -1,4 +1,4 @@
-<![CDATA[# Signals
+# Signals
 
 The `subscriptions` package dispatches custom Django signals for every major lifecycle event. Connect to these signals to add custom behavior without modifying the package.
 
@@ -120,4 +120,3 @@ def provision_resources(sender, instance, **kwargs):
     features = instance.plan.features
     create_user_workspace(instance.user, max_projects=features.get("max_projects", 1))
 ```
-]]>

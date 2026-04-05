@@ -1,4 +1,4 @@
-<![CDATA[# Docker Deployment
+# Docker Deployment
 
 ## docker-compose.yml
 
@@ -149,4 +149,3 @@ docker compose logs -f web celery-worker celery-beat
 docker compose down          # Stop containers
 docker compose down -v       # Stop and remove volumes (destroys data)
 ```
-]]>

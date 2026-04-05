@@ -1,4 +1,4 @@
-<![CDATA[# Minimal makefile for Sphinx documentation
+# Minimal makefile for Sphinx documentation
 
 SPHINXOPTS    ?=
 SPHINXBUILD   ?= sphinx-build
@@ -15,4 +15,3 @@ help:
 
 livehtml:
 	sphinx-autobuild "$(SOURCEDIR)" "$(BUILDDIR)/html" $(SPHINXOPTS) $(O)
-]]>
