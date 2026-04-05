@@ -1,0 +1,201 @@
+{% extends "example/base.html" %}
+{% load subscription_tags %}
+{% block title %}Top-Up Payment{% endblock %}
+{% block content %}
+<div class="max-w-2xl mx-auto" x-data="topupPayment()">
+  <div class="mb-6">
+    <a href="{% url 'example:wallet_dashboard' %}" class="text-sm text-indigo-600 hover:text-indigo-500 inline-flex items-center gap-1">
+      <span class="material-icons-round text-sm">arrow_back</span> Back to Wallet
+    </a>
+  </div>
+
+  <!-- Status Header -->
+  <div class="bg-white rounded-xl border border-gray-200 p-6 mb-6">
+    <div class="flex items-center justify-between mb-4">
+      <h1 class="text-xl font-bold text-gray-900">Top-Up Payment</h1>
+      <span class="inline-flex px-3 py-1 text-xs font-medium rounded-full"
+            :class="{
+              'bg-yellow-100 text-yellow-800': status === 'pending',
+              'bg-green-100 text-green-800': status === 'success',
+              'bg-red-100 text-red-800': status === 'failed' || status === 'expired',
+            }"
+            x-text="status.charAt(0).toUpperCase() + status.slice(1)">
+      </span>
+    </div>
+
+    <div class="grid grid-cols-2 gap-4 text-sm">
+      <div>
+        <p class="text-gray-500">Amount</p>
+        <p class="font-semibold text-gray-900 text-lg">{{ topup.amount|currency_idr }}</p>
+      </div>
+      <div>
+        <p class="text-gray-500">Payment Method</p>
+        <p class="font-medium text-gray-900">{{ topup.get_payment_type_display }}</p>
+      </div>
+      <div>
+        <p class="text-gray-500">Order ID</p>
+        <p class="font-mono text-xs text-gray-700">{{ topup.order_id }}</p>
+      </div>
+      <div>
+        <p class="text-gray-500">Created</p>
+        <p class="text-gray-900">{{ topup.created_at|date:"M d, Y H:i" }}</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Payment Instructions -->
+  {% if topup.status == 'pending' and details %}
+  <div class="bg-white rounded-xl border border-gray-200 p-6 mb-6">
+    <h2 class="text-lg font-semibold text-gray-900 mb-4">Payment Instructions</h2>
+
+    {% if topup.payment_type == 'bank_transfer' %}
+      {% if details.va_number %}
+      <div class="bg-gray-50 rounded-lg p-4 mb-3">
+        <p class="text-xs font-medium text-gray-500 uppercase mb-1">{{ details.bank|upper }} Virtual Account</p>
+        <div class="flex items-center gap-2">
+          <p class="text-xl font-mono font-bold text-gray-900" id="va-number">{{ details.va_number }}</p>
+          <button onclick="navigator.clipboard.writeText(document.getElementById('va-number').textContent)"
+                  class="text-indigo-600 hover:text-indigo-500" title="Copy">
+            <span class="material-icons-round text-sm">content_copy</span>
+          </button>
+        </div>
+      </div>
+      <ol class="text-sm text-gray-600 space-y-1 list-decimal list-inside mt-3">
+        <li>Open your {{ details.bank|upper }} mobile/internet banking</li>
+        <li>Select Transfer &rarr; Virtual Account</li>
+        <li>Enter the VA number above</li>
+        <li>Confirm the payment amount: {{ topup.amount|currency_idr }}</li>
+        <li>Complete the transaction</li>
+      </ol>
+      {% endif %}
+    {% endif %}
+
+    {% if topup.payment_type == 'echannel' %}
+    <div class="bg-gray-50 rounded-lg p-4 mb-3">
+      <p class="text-xs font-medium text-gray-500 uppercase mb-1">Biller Code</p>
+      <div class="flex items-center gap-2">
+        <p class="text-xl font-mono font-bold text-gray-900" id="biller-code">{{ details.biller_code }}</p>
+        <button onclick="navigator.clipboard.writeText(document.getElementById('biller-code').textContent)"
+                class="text-indigo-600 hover:text-indigo-500" title="Copy">
+          <span class="material-icons-round text-sm">content_copy</span>
+        </button>
+      </div>
+    </div>
+    <div class="bg-gray-50 rounded-lg p-4 mb-3">
+      <p class="text-xs font-medium text-gray-500 uppercase mb-1">Bill Key</p>
+      <div class="flex items-center gap-2">
+        <p class="text-xl font-mono font-bold text-gray-900" id="bill-key">{{ details.bill_key }}</p>
+        <button onclick="navigator.clipboard.writeText(document.getElementById('bill-key').textContent)"
+                class="text-indigo-600 hover:text-indigo-500" title="Copy">
+          <span class="material-icons-round text-sm">content_copy</span>
+        </button>
+      </div>
+    </div>
+    <ol class="text-sm text-gray-600 space-y-1 list-decimal list-inside mt-3">
+      <li>Open Mandiri mobile/internet banking or ATM</li>
+      <li>Select Pay &rarr; Multi Payment</li>
+      <li>Enter Biller Code: {{ details.biller_code }}</li>
+      <li>Enter Bill Key: {{ details.bill_key }}</li>
+      <li>Confirm the amount and complete payment</li>
+    </ol>
+    {% endif %}
+
+    {% if topup.payment_type == 'qris' %}
+    <div class="text-center">
+      {% if details.generate_qr_code %}
+      <p class="text-sm text-gray-500 mb-3">Scan QR Code below with any QRIS-compatible app:</p>
+      <img src="{{ details.generate_qr_code }}" alt="QRIS Code" class="mx-auto max-w-xs rounded-lg border">
+      {% endif %}
+      <ol class="text-sm text-gray-600 space-y-1 list-decimal list-inside text-left mt-4">
+        <li>Open any QRIS-compatible app (GoPay, OVO, DANA, etc.)</li>
+        <li>Scan the QR code above</li>
+        <li>Confirm the payment</li>
+      </ol>
+    </div>
+    {% endif %}
+
+    {% if topup.payment_type == 'gopay' %}
+    <div class="text-center space-y-3">
+      {% if details.generate_qr_code %}
+      <p class="text-sm text-gray-500">Scan QR Code with GoPay:</p>
+      <img src="{{ details.generate_qr_code }}" alt="GoPay QR" class="mx-auto max-w-xs rounded-lg border">
+      {% endif %}
+      {% if details.deeplink_redirect %}
+      <a href="{{ details.deeplink_redirect }}" class="inline-flex items-center px-4 py-2 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700">
+        <span class="material-icons-round text-sm mr-1">smartphone</span> Open GoPay App
+      </a>
+      {% endif %}
+      <ol class="text-sm text-gray-600 space-y-1 list-decimal list-inside text-left mt-4">
+        <li>Scan the QR code or tap "Open GoPay App"</li>
+        <li>Confirm the payment in GoPay</li>
+      </ol>
+    </div>
+    {% endif %}
+
+    {% if topup.payment_type == 'shopeepay' %}
+    <div class="text-center space-y-3">
+      {% if details.deeplink_redirect %}
+      <a href="{{ details.deeplink_redirect }}" class="inline-flex items-center px-4 py-2 bg-orange-600 text-white rounded-lg text-sm font-medium hover:bg-orange-700">
+        <span class="material-icons-round text-sm mr-1">shopping_bag</span> Open ShopeePay
+      </a>
+      {% endif %}
+      <ol class="text-sm text-gray-600 space-y-1 list-decimal list-inside text-left mt-4">
+        <li>Tap "Open ShopeePay" to launch the app</li>
+        <li>Confirm the payment in ShopeePay</li>
+      </ol>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Auto-refresh status -->
+  <div class="text-center text-sm text-gray-500 mb-6" x-show="status === 'pending'">
+    <span class="material-icons-round text-sm animate-spin mr-1 align-middle">autorenew</span>
+    Checking payment status...
+  </div>
+  <script>
+    function topupPayment() {
+      return {
+        status: '{{ topup.status }}',
+        init() {
+          if (this.status !== 'pending') return;
+          const checkUrl = '{% url "example:topup_status_check" topup.id %}';
+          const poll = setInterval(async () => {
+            try {
+              const res = await fetch(checkUrl);
+              const data = await res.json();
+              if (data.status && data.status !== 'pending') {
+                this.status = data.status;
+                clearInterval(poll);
+                if (data.status === 'success') {
+                  setTimeout(() => window.location.href = '{% url "example:wallet_dashboard" %}', 1500);
+                }
+              }
+            } catch(e) { console.error('Status check failed:', e); }
+          }, 5000);
+        }
+      };
+    }
+  </script>
+  {% endif %}
+
+  <!-- Success state -->
+  <div x-show="status === 'success'" x-cloak class="bg-green-50 border border-green-200 rounded-xl p-6 text-center">
+    <span class="material-icons-round text-green-500 text-4xl mb-2">check_circle</span>
+    <h3 class="text-lg font-semibold text-green-800">Top-Up Successful!</h3>
+    <p class="text-sm text-green-600 mt-1">Your wallet has been credited with {{ topup.amount|currency_idr }}</p>
+    <a href="{% url 'example:wallet_dashboard' %}" class="mt-4 inline-flex items-center px-4 py-2 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700">
+      Go to Wallet
+    </a>
+  </div>
+
+  <!-- Failed/Expired state -->
+  <div x-show="status === 'failed' || status === 'expired'" x-cloak class="bg-red-50 border border-red-200 rounded-xl p-6 text-center">
+    <span class="material-icons-round text-red-500 text-4xl mb-2">error</span>
+    <h3 class="text-lg font-semibold text-red-800">Payment Failed</h3>
+    <p class="text-sm text-red-600 mt-1">This top-up payment has failed or expired.</p>
+    <a href="{% url 'example:wallet_topup' %}" class="mt-4 inline-flex items-center px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700">
+      Try Again
+    </a>
+  </div>
+</div>
+{% endblock %}

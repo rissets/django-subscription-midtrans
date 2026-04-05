@@ -1,0 +1,52 @@
+{% extends "example/base.html" %}
+{% load subscription_tags %}
+{% block title %}Change Plan{% endblock %}
+{% block content %}
+<div class="mb-6">
+  <h1 class="text-2xl font-bold text-gray-900">Change Subscription Plan</h1>
+  <p class="text-gray-500 mt-1">Current plan: <span class="font-medium text-gray-900">{{ subscription.plan.name }}</span></p>
+</div>
+
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+  {% for plan in plans %}
+  <div class="bg-white rounded-xl border-2 {% if plan.id == subscription.plan.id %}border-indigo-500 ring-2 ring-indigo-100{% else %}border-gray-200 hover:border-indigo-300{% endif %} p-6 flex flex-col">
+    {% if plan.id == subscription.plan.id %}
+    <span class="inline-flex self-start px-2 py-0.5 bg-indigo-100 text-indigo-700 text-xs font-medium rounded-full mb-3">Current Plan</span>
+    {% endif %}
+    <h3 class="text-lg font-bold">{{ plan.name }}</h3>
+    <p class="text-sm text-gray-500 mt-1">{{ plan.description|default:"" }}</p>
+    <div class="mt-4">
+      <span class="text-3xl font-bold">{{ plan.price|currency_idr }}</span>
+      <span class="text-gray-500">/ {{ plan.get_billing_cycle_display }}</span>
+    </div>
+    {% if plan.features %}
+    <ul class="mt-4 space-y-2 flex-1">
+      {% for key, val in plan.features.items %}
+      <li class="text-sm text-gray-600 flex items-center gap-2">
+        <span class="material-icons-round text-green-500 text-sm">check_circle</span>
+        {{ key }}: {{ val }}
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    <div class="mt-6">
+      {% if plan.id == subscription.plan.id %}
+      <button disabled class="w-full px-4 py-2 bg-gray-200 text-gray-500 rounded-lg cursor-not-allowed">Current Plan</button>
+      {% else %}
+      <form method="post" action="{% url 'example:subscription_change_plan' subscription.id %}">
+        {% csrf_token %}
+        <input type="hidden" name="plan_id" value="{{ plan.id }}">
+        <button class="w-full px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 font-medium">
+          {% if plan.price > subscription.plan.price %}Upgrade{% else %}Downgrade{% endif %} to {{ plan.name }}
+        </button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="mt-6">
+  <a href="{% url 'example:subscription_detail' subscription.id %}" class="text-indigo-600 hover:text-indigo-500 text-sm">&larr; Back to Subscription</a>
+</div>
+{% endblock %}

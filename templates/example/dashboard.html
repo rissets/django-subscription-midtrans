@@ -1,0 +1,175 @@
+{% extends "example/base.html" %}
+{% load subscription_tags %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="mb-8">
+  <h1 class="text-2xl font-bold text-gray-900">Dashboard</h1>
+  <p class="text-gray-500 mt-1">Welcome back, {{ user.first_name|default:user.username }}!</p>
+</div>
+
+<!-- Stats Cards -->
+<div class="grid grid-cols-1 md:grid-cols-5 gap-6 mb-8">
+  <div class="bg-white rounded-xl border border-gray-200 p-6">
+    <div class="flex items-center gap-3">
+      <span class="material-icons-round text-indigo-500 bg-indigo-50 p-2 rounded-lg">autorenew</span>
+      <div>
+        <p class="text-sm text-gray-500">Active Plan</p>
+        <p class="text-lg font-semibold text-gray-900">{% if active_subscription %}{{ active_subscription.plan.name }}{% else %}None{% endif %}</p>
+      </div>
+    </div>
+  </div>
+  <div class="bg-white rounded-xl border border-gray-200 p-6">
+    <div class="flex items-center gap-3">
+      <span class="material-icons-round text-green-500 bg-green-50 p-2 rounded-lg">
+        {% if active_subscription and active_subscription.has_access %}verified{% else %}cancel{% endif %}
+      </span>
+      <div>
+        <p class="text-sm text-gray-500">Access Status</p>
+        <p class="text-lg font-semibold {% if active_subscription and active_subscription.has_access %}text-green-600{% else %}text-red-600{% endif %}">
+          {% if active_subscription and active_subscription.has_access %}Active{% else %}Inactive{% endif %}
+        </p>
+      </div>
+    </div>
+  </div>
+  <div class="bg-white rounded-xl border border-gray-200 p-6">
+    <div class="flex items-center gap-3">
+      <span class="material-icons-round text-blue-500 bg-blue-50 p-2 rounded-lg">payments</span>
+      <div>
+        <p class="text-sm text-gray-500">Total Payments</p>
+        <p class="text-lg font-semibold text-gray-900">{{ recent_payments|length }}</p>
+      </div>
+    </div>
+  </div>
+  <div class="bg-white rounded-xl border border-gray-200 p-6">
+    <div class="flex items-center gap-3">
+      <span class="material-icons-round text-orange-500 bg-orange-50 p-2 rounded-lg">notifications</span>
+      <div>
+        <p class="text-sm text-gray-500">Unread</p>
+        <p class="text-lg font-semibold text-gray-900">{{ unread_notifications }}</p>
+      </div>
+    </div>
+  </div>
+  <div class="bg-white rounded-xl border border-gray-200 p-6">
+    <div class="flex items-center gap-3">
+      <span class="material-icons-round text-purple-500 bg-purple-50 p-2 rounded-lg">account_balance_wallet</span>
+      <div>
+        <p class="text-sm text-gray-500">Wallet Balance</p>
+        <p class="text-lg font-semibold text-gray-900">{% if wallet_balance is not None %}{{ wallet_balance|currency_idr }}{% else %}No wallet{% endif %}</p>
+      </div>
+    </div>
+    <a href="{% url 'example:wallet_dashboard' %}" class="mt-2 text-xs text-indigo-600 hover:text-indigo-500 inline-flex items-center gap-1">
+      <span class="material-icons-round text-xs">arrow_forward</span> Manage
+    </a>
+  </div>
+</div>
+
+<!-- Active Subscription -->
+{% if active_subscription %}
+<div class="bg-white rounded-xl border border-gray-200 p-6 mb-8">
+  <div class="flex items-center justify-between mb-4">
+    <h2 class="text-lg font-semibold text-gray-900">Current Subscription</h2>
+    <span class="inline-flex px-3 py-1 text-xs font-medium rounded-full {{ active_subscription.status|status_badge_class }}">{{ active_subscription.get_status_display }}</span>
+  </div>
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+    <div>
+      <p class="text-sm text-gray-500">Plan</p>
+      <p class="font-medium text-gray-900">{{ active_subscription.plan.name }}</p>
+      <p class="text-sm text-gray-500">{{ active_subscription.plan.price|currency_idr }}/{{ active_subscription.plan.get_interval_unit_display|lower }}</p>
+    </div>
+    <div>
+      <p class="text-sm text-gray-500">Current Period</p>
+      <p class="font-medium text-gray-900">{{ active_subscription.current_period_start|date:"M d, Y" }} &mdash; {{ active_subscription.current_period_end|date:"M d, Y" }}</p>
+    </div>
+    <div>
+      <p class="text-sm text-gray-500">Payment Method</p>
+      <p class="font-medium text-gray-900">{{ active_subscription.get_payment_type_display }}</p>
+    </div>
+  </div>
+  <div class="mt-4 flex flex-wrap gap-2">
+    <a href="{% url 'example:subscription_detail' active_subscription.id %}" class="inline-flex items-center px-3 py-1.5 bg-gray-100 text-gray-700 rounded-lg text-sm hover:bg-gray-200">
+      <span class="material-icons-round text-sm mr-1">visibility</span> Details
+    </a>
+    <a href="{% url 'example:subscription_change_plan' active_subscription.id %}" class="inline-flex items-center px-3 py-1.5 bg-blue-50 text-blue-700 rounded-lg text-sm hover:bg-blue-100">
+      <span class="material-icons-round text-sm mr-1">swap_horiz</span> Change Plan
+    </a>
+  </div>
+</div>
+{% else %}
+<div class="bg-gradient-to-r from-indigo-500 to-purple-600 rounded-xl p-8 mb-8 text-white">
+  <h2 class="text-xl font-bold mb-2">No Active Subscription</h2>
+  <p class="text-indigo-100 mb-4">Choose a plan to get started with all features.</p>
+  <a href="{% url 'example:landing' %}" class="inline-flex items-center px-4 py-2 bg-white text-indigo-600 rounded-lg text-sm font-medium hover:bg-indigo-50">
+    View Plans
+  </a>
+</div>
+{% endif %}
+
+<!-- Subscriptions List -->
+{% if subscriptions %}
+<div class="bg-white rounded-xl border border-gray-200 overflow-hidden mb-8">
+  <div class="px-6 py-4 border-b border-gray-200">
+    <h2 class="text-lg font-semibold text-gray-900">All Subscriptions</h2>
+  </div>
+  <div class="overflow-x-auto">
+    <table class="min-w-full divide-y divide-gray-200">
+      <thead class="bg-gray-50">
+        <tr>
+          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Plan</th>
+          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Payment</th>
+          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Period End</th>
+          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-200">
+        {% for sub in subscriptions %}
+        <tr class="hover:bg-gray-50">
+          <td class="px-6 py-4 text-sm font-medium text-gray-900">{{ sub.plan.name }}</td>
+          <td class="px-6 py-4"><span class="inline-flex px-2 py-0.5 text-xs font-medium rounded-full {{ sub.status|status_badge_class }}">{{ sub.get_status_display }}</span></td>
+          <td class="px-6 py-4 text-sm text-gray-500">{{ sub.get_payment_type_display }}</td>
+          <td class="px-6 py-4 text-sm text-gray-500">{{ sub.current_period_end|date:"M d, Y"|default:"-" }}</td>
+          <td class="px-6 py-4">
+            <a href="{% url 'example:subscription_detail' sub.id %}" class="text-indigo-600 hover:text-indigo-500 text-sm font-medium">View</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<!-- Recent Payments -->
+{% if recent_payments %}
+<div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+  <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
+    <h2 class="text-lg font-semibold text-gray-900">Recent Payments</h2>
+    <a href="{% url 'example:payment_history' %}" class="text-sm text-indigo-600 hover:text-indigo-500">View all</a>
+  </div>
+  <div class="overflow-x-auto">
+    <table class="min-w-full divide-y divide-gray-200">
+      <thead class="bg-gray-50">
+        <tr>
+          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Order ID</th>
+          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Amount</th>
+          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Method</th>
+          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Date</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-200">
+        {% for p in recent_payments %}
+        <tr class="hover:bg-gray-50 cursor-pointer" onclick="window.location='{% url 'example:payment_detail' p.id %}'">
+          <td class="px-6 py-4 text-sm font-mono text-gray-900">{{ p.order_id|truncatechars:20 }}</td>
+          <td class="px-6 py-4 text-sm font-medium text-gray-900">{{ p.gross_amount|currency_idr }}</td>
+          <td class="px-6 py-4 text-sm text-gray-500">{{ p.get_payment_type_display }}</td>
+          <td class="px-6 py-4"><span class="inline-flex px-2 py-0.5 text-xs font-medium rounded-full {{ p.status|status_badge_class }}">{{ p.get_status_display }}</span></td>
+          <td class="px-6 py-4 text-sm text-gray-500">{{ p.created_at|date:"M d, H:i" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

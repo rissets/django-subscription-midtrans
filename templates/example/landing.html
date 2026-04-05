@@ -1,0 +1,92 @@
+{% extends "example/base.html" %}
+{% load subscription_tags %}
+
+{% block title %}Subscription Plans{% endblock %}
+
+{% block content %}
+<!-- Hero -->
+<div class="text-center mb-12">
+  <h1 class="text-4xl font-extrabold text-gray-900 sm:text-5xl">Choose Your Plan</h1>
+  <p class="mt-4 text-xl text-gray-500 max-w-2xl mx-auto">
+    Subscribe with any payment method via Midtrans Core API.
+    Bank Transfer, QRIS, GoPay, ShopeePay, Credit Card, and more.
+  </p>
+  {% if active_subscription %}
+  <div class="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-green-50 text-green-700 rounded-full text-sm font-medium">
+    <span class="material-icons-round text-sm">check_circle</span>
+    Active: {{ active_subscription.plan.name }}
+  </div>
+  {% endif %}
+</div>
+
+<!-- Plans Grid -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 max-w-5xl mx-auto">
+  {% for plan in plans %}
+  <div class="relative bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden hover:shadow-lg transition-shadow duration-300 {% if forloop.counter == 2 %}ring-2 ring-indigo-500{% endif %}">
+    {% if forloop.counter == 2 %}
+    <div class="absolute top-0 inset-x-0 bg-indigo-500 text-white text-center text-xs font-bold py-1 uppercase tracking-wider">Most Popular</div>
+    {% endif %}
+    <div class="p-8 {% if forloop.counter == 2 %}pt-10{% endif %}">
+      <h3 class="text-lg font-semibold text-gray-900">{{ plan.name }}</h3>
+      <p class="text-sm text-gray-500 mt-1">{{ plan.description|default:"" }}</p>
+      <div class="mt-6">
+        <span class="text-4xl font-bold text-gray-900">{{ plan.price|currency_idr }}</span>
+        <span class="text-gray-500">/{{ plan.get_interval_unit_display|lower }}</span>
+      </div>
+
+      {% if plan.trial_period_days > 0 %}
+      <p class="mt-2 text-sm text-indigo-600 font-medium">{{ plan.trial_period_days }}-day free trial</p>
+      {% endif %}
+
+      <!-- Features -->
+      {% if plan.features %}
+      <ul class="mt-6 space-y-3">
+        {% for key, value in plan.features.items %}
+        <li class="flex items-start gap-2 text-sm text-gray-600">
+          <span class="material-icons-round text-green-500 text-base mt-0.5">check_circle</span>
+          <span>{{ key }}: {{ value }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+
+      <div class="mt-8">
+        {% if user.is_authenticated %}
+          {% if active_subscription and active_subscription.plan == plan %}
+          <span class="block w-full text-center px-6 py-3 rounded-lg bg-green-100 text-green-700 font-medium text-sm">Current Plan</span>
+          {% else %}
+          <a href="{% url 'example:subscribe' plan.slug %}"
+             class="block w-full text-center px-6 py-3 rounded-lg font-medium text-sm transition-colors {% if forloop.counter == 2 %}bg-indigo-600 text-white hover:bg-indigo-700{% else %}bg-gray-900 text-white hover:bg-gray-800{% endif %}">
+            Subscribe Now
+          </a>
+          {% endif %}
+        {% else %}
+          <a href="{% url 'example:register' %}"
+             class="block w-full text-center px-6 py-3 rounded-lg bg-indigo-600 text-white font-medium text-sm hover:bg-indigo-700 transition-colors">
+            Get Started
+          </a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% empty %}
+  <div class="col-span-3 text-center py-12 text-gray-500">
+    <span class="material-icons-round text-4xl mb-4 block">inbox</span>
+    <p>No plans available yet. Run <code class="bg-gray-100 px-2 py-1 rounded">python manage.py seed_plans</code> to create sample plans.</p>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Payment Methods Info -->
+<div class="mt-16 text-center">
+  <h2 class="text-lg font-semibold text-gray-900 mb-4">Supported Payment Methods</h2>
+  <div class="flex flex-wrap justify-center gap-6 text-gray-500">
+    <div class="flex items-center gap-2"><span class="material-icons-round">account_balance</span> Bank Transfer (BCA, BNI, BRI, Permata)</div>
+    <div class="flex items-center gap-2"><span class="material-icons-round">account_balance_wallet</span> Mandiri Bill</div>
+    <div class="flex items-center gap-2"><span class="material-icons-round">qr_code_2</span> QRIS</div>
+    <div class="flex items-center gap-2"><span class="material-icons-round">smartphone</span> GoPay</div>
+    <div class="flex items-center gap-2"><span class="material-icons-round">shopping_bag</span> ShopeePay</div>
+    <div class="flex items-center gap-2"><span class="material-icons-round">credit_card</span> Credit/Debit Card</div>
+  </div>
+</div>
+{% endblock %}

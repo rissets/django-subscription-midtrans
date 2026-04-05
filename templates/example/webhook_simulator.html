@@ -1,0 +1,110 @@
+{% extends "example/base.html" %}
+{% block title %}Webhook Simulator{% endblock %}
+{% block content %}
+<div class="mb-6">
+  <h1 class="text-2xl font-bold text-gray-900">Webhook Simulator</h1>
+  <p class="text-gray-500 mt-1">Simulate Midtrans payment notifications for testing.</p>
+</div>
+
+<div x-data="{
+  orderId: '',
+  status: 'settlement',
+  amount: '100000',
+  paymentType: 'bank_transfer',
+  loading: false,
+  result: null,
+  async simulate() {
+    this.loading = true;
+    this.result = null;
+    try {
+      const res = await fetch('{% url 'example:webhook_simulate_payment' %}', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRFToken': '{{ csrf_token }}'},
+        body: new URLSearchParams({order_id: this.orderId, transaction_status: this.status, gross_amount: this.amount, payment_type: this.paymentType})
+      });
+      this.result = await res.json();
+    } catch (e) {
+      this.result = {success: false, message: e.message};
+    }
+    this.loading = false;
+  }
+}" class="max-w-2xl space-y-6">
+
+  <div class="bg-white rounded-xl border border-gray-200 p-6 space-y-4">
+    <div>
+      <label class="block text-sm font-medium text-gray-700 mb-1">Order ID</label>
+      <input x-model="orderId" type="text" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" placeholder="e.g. SUB-xxx-yyy">
+      <p class="text-xs text-gray-400 mt-1">The order_id from a pending payment.</p>
+    </div>
+
+    <div class="grid grid-cols-2 gap-4">
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Transaction Status</label>
+        <select x-model="status" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+          <option value="settlement">Settlement (Success)</option>
+          <option value="capture">Capture (Credit Card)</option>
+          <option value="pending">Pending</option>
+          <option value="deny">Deny</option>
+          <option value="cancel">Cancel</option>
+          <option value="expire">Expire</option>
+          <option value="refund">Refund</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Payment Type</label>
+        <select x-model="paymentType" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+          <option value="bank_transfer">Bank Transfer</option>
+          <option value="echannel">Mandiri Bill (E-Channel)</option>
+          <option value="qris">QRIS</option>
+          <option value="gopay">GoPay</option>
+          <option value="shopeepay">ShopeePay</option>
+          <option value="credit_card">Credit Card</option>
+        </select>
+      </div>
+    </div>
+
+    <div>
+      <label class="block text-sm font-medium text-gray-700 mb-1">Gross Amount</label>
+      <input x-model="amount" type="text" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+    </div>
+
+    <button @click="simulate()" :disabled="loading || !orderId" class="w-full px-4 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 font-medium disabled:opacity-50 disabled:cursor-not-allowed">
+      <span x-show="!loading">Send Webhook Notification</span>
+      <span x-show="loading">Sending...</span>
+    </button>
+  </div>
+
+  <div x-show="result" x-cloak class="bg-white rounded-xl border border-gray-200 p-6">
+    <h3 class="font-semibold mb-3">Result</h3>
+    <div x-show="result?.success" class="text-green-700 bg-green-50 p-3 rounded-lg text-sm">
+      <span class="material-icons-round text-sm align-middle mr-1">check_circle</span>
+      <span x-text="result?.message"></span>
+    </div>
+    <div x-show="!result?.success" class="text-red-700 bg-red-50 p-3 rounded-lg text-sm">
+      <span class="material-icons-round text-sm align-middle mr-1">error</span>
+      <span x-text="result?.message || result?.error"></span>
+    </div>
+    <template x-if="result?.response">
+      <pre x-text="JSON.stringify(result.response, null, 2)" class="mt-3 text-xs bg-gray-50 p-3 rounded overflow-x-auto"></pre>
+    </template>
+  </div>
+
+  <!-- Recent Payments for Quick Reference -->
+  <div class="bg-white rounded-xl border border-gray-200 p-6">
+    <h3 class="font-semibold mb-3">Recent Pending Payments</h3>
+    <div class="space-y-2">
+      {% for p in payments %}
+      <div class="flex items-center justify-between bg-gray-50 rounded-lg p-3 cursor-pointer hover:bg-gray-100" @click="orderId='{{ p.order_id }}'; amount='{{ p.gross_amount }}'">
+        <div>
+          <span class="text-sm font-mono">{{ p.order_id }}</span>
+          <span class="text-xs text-gray-500 ml-2">{{ p.gross_amount|floatformat:0 }}</span>
+        </div>
+        <span class="text-xs text-indigo-600">Use</span>
+      </div>
+      {% empty %}
+      <p class="text-sm text-gray-500 text-center py-4">No pending payments found.</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

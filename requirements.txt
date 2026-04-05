@@ -1,0 +1,22 @@
+# Django
+Django>=4.2,<6.0
+djangorestframework>=3.14
+django-filter>=23.0
+
+# Django Unfold Admin
+django-unfold>=0.40.0
+
+# Celery
+celery>=5.3
+django-celery-beat>=2.5
+redis>=5.0
+
+# Midtrans
+requests>=2.31
+httpx>=0.25
+
+# Environment
+python-decouple>=3.8
+
+# Utils
+uuid7>=0.1.0

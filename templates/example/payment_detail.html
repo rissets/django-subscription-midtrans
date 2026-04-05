@@ -1,0 +1,198 @@
+{% extends "example/base.html" %}
+{% load subscription_tags %}
+{% block title %}Payment {{ payment.order_id }}{% endblock %}
+{% block content %}
+<div class="max-w-3xl mx-auto">
+  <a href="{% url 'example:dashboard' %}" class="inline-flex items-center text-sm text-gray-500 hover:text-gray-700 mb-4">
+    <span class="material-icons-round text-sm mr-1">arrow_back</span> Back to Dashboard
+  </a>
+
+  <div class="bg-white rounded-xl border border-gray-200 overflow-hidden"
+       x-data="{ status: '{{ payment.status }}', checking: false }"
+       x-init="
+         {% if payment.status == 'pending' %}
+         let interval = setInterval(async () => {
+           checking = true;
+           try {
+             const res = await fetch('{% url 'example:payment_status_check' payment.id %}');
+             const data = await res.json();
+             status = data.status;
+             if (data.status !== 'pending') {
+               clearInterval(interval);
+               location.reload();
+             }
+           } catch(e) {}
+           checking = false;
+         }, 10000);
+         {% endif %}
+       ">
+    <!-- Header -->
+    <div class="px-6 py-5 border-b border-gray-200 flex items-center justify-between">
+      <div>
+        <h1 class="text-xl font-bold text-gray-900">Payment Details</h1>
+        <p class="text-sm text-gray-500 font-mono">{{ payment.order_id }}</p>
+      </div>
+      <span class="inline-flex px-3 py-1 text-sm font-medium rounded-full {{ payment.status|status_badge_class }}" x-text="status.replace('_', ' ')">{{ payment.get_status_display }}</span>
+    </div>
+
+    <div class="p-6 space-y-6">
+      <!-- Amount & Method -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div>
+          <p class="text-xs text-gray-500 uppercase">Amount</p>
+          <p class="text-lg font-bold text-gray-900">{{ payment.gross_amount|currency_idr }}</p>
+        </div>
+        <div>
+          <p class="text-xs text-gray-500 uppercase">Method</p>
+          <p class="text-sm font-medium text-gray-900">{{ payment.get_payment_type_display }}</p>
+        </div>
+        <div>
+          <p class="text-xs text-gray-500 uppercase">Created</p>
+          <p class="text-sm text-gray-900">{{ payment.created_at|date:"M d, Y H:i" }}</p>
+        </div>
+        <div>
+          <p class="text-xs text-gray-500 uppercase">Midtrans ID</p>
+          <p class="text-sm text-gray-900 font-mono">{{ payment.midtrans_transaction_id|default:"-" }}</p>
+        </div>
+      </div>
+
+      <!-- Payment Instructions based on type -->
+      {% if payment.status == "pending" %}
+      <div class="bg-blue-50 border border-blue-200 rounded-xl p-6">
+        <h3 class="font-semibold text-blue-900 mb-3 flex items-center gap-2">
+          <span class="material-icons-round">info</span> Payment Instructions
+        </h3>
+
+        {% if payment.payment_type == "bank_transfer" %}
+        <div class="space-y-3">
+          {% if details.va_number %}
+          <div>
+            <p class="text-sm text-blue-700">Bank: <span class="font-bold uppercase">{{ details.bank }}</span></p>
+            <p class="text-sm text-blue-700">Virtual Account Number:</p>
+            <p class="text-2xl font-mono font-bold text-blue-900 bg-blue-100 rounded-lg px-4 py-2 mt-1 select-all">{{ details.va_number }}</p>
+          </div>
+          <ol class="text-sm text-blue-800 space-y-1 list-decimal list-inside">
+            <li>Open your {{ details.bank|upper }} mobile/internet banking</li>
+            <li>Select Transfer &rarr; Virtual Account</li>
+            <li>Enter the VA number above</li>
+            <li>Confirm the payment amount: {{ payment.gross_amount|currency_idr }}</li>
+            <li>Complete the transaction</li>
+          </ol>
+          {% endif %}
+        </div>
+
+        {% elif payment.payment_type == "echannel" %}
+        <div class="space-y-3">
+          <div>
+            <p class="text-sm text-blue-700">Biller Code:</p>
+            <p class="text-2xl font-mono font-bold text-blue-900 bg-blue-100 rounded-lg px-4 py-2 mt-1 select-all">{{ details.biller_code }}</p>
+          </div>
+          <div>
+            <p class="text-sm text-blue-700">Bill Key:</p>
+            <p class="text-2xl font-mono font-bold text-blue-900 bg-blue-100 rounded-lg px-4 py-2 mt-1 select-all">{{ details.bill_key }}</p>
+          </div>
+          <ol class="text-sm text-blue-800 space-y-1 list-decimal list-inside">
+            <li>Open Mandiri mobile/internet banking or ATM</li>
+            <li>Select Pay &rarr; Multi Payment</li>
+            <li>Enter Biller Code: {{ details.biller_code }}</li>
+            <li>Enter Bill Key: {{ details.bill_key }}</li>
+            <li>Confirm the amount and complete payment</li>
+          </ol>
+        </div>
+
+        {% elif payment.payment_type == "qris" %}
+        <div class="space-y-3 text-center">
+          {% if details.generate_qr_code %}
+          <p class="text-sm text-blue-700">Scan QR Code below with any QRIS-compatible app:</p>
+          <img src="{{ details.generate_qr_code }}" alt="QRIS QR Code" class="mx-auto w-64 h-64 border rounded-lg">
+          {% else %}
+          <p class="text-sm text-blue-700">QR code URL available in payment response. Check Midtrans dashboard for the QR.</p>
+          {% endif %}
+          <ol class="text-sm text-blue-800 space-y-1 list-decimal list-inside text-left">
+            <li>Open any QRIS-compatible app (GoPay, OVO, DANA, etc.)</li>
+            <li>Scan the QR code above</li>
+            <li>Confirm the payment</li>
+          </ol>
+        </div>
+
+        {% elif payment.payment_type == "gopay" %}
+        <div class="space-y-3">
+          {% if details.generate_qr_code %}
+          <div class="text-center">
+            <p class="text-sm text-blue-700 mb-2">Scan with GoPay:</p>
+            <img src="{{ details.generate_qr_code }}" alt="GoPay QR" class="mx-auto w-48 h-48 border rounded-lg">
+          </div>
+          {% endif %}
+          {% if details.deeplink_redirect %}
+          <a href="{{ details.deeplink_redirect }}" class="block text-center bg-green-500 text-white rounded-lg px-6 py-3 font-medium hover:bg-green-600">
+            Open GoPay App
+          </a>
+          {% endif %}
+        </div>
+
+        {% elif payment.payment_type == "shopeepay" %}
+        <div class="space-y-3 text-center">
+          {% if details.deeplink_redirect %}
+          <a href="{{ details.deeplink_redirect }}" class="block bg-orange-500 text-white rounded-lg px-6 py-3 font-medium hover:bg-orange-600">
+            Open ShopeePay App
+          </a>
+          {% endif %}
+          <p class="text-sm text-blue-700">You will be redirected to ShopeePay to complete payment.</p>
+        </div>
+
+        {% elif payment.payment_type == "credit_card" %}
+        <div class="space-y-3">
+          <p class="text-sm text-blue-700">Your credit card payment is being processed...</p>
+          {% if details.redirect_url %}
+          <a href="{{ details.redirect_url }}" class="block text-center bg-indigo-600 text-white rounded-lg px-6 py-3 font-medium hover:bg-indigo-700">
+            Complete 3DS Authentication
+          </a>
+          {% endif %}
+        </div>
+        {% endif %}
+
+        <div class="mt-4 flex items-center gap-2 text-xs text-blue-600">
+          <span class="material-icons-round text-sm animate-spin" x-show="checking">sync</span>
+          <span>Auto-checking payment status every 10 seconds...</span>
+        </div>
+      </div>
+      {% endif %}
+
+      {% if payment.status == "settlement" or payment.status == "capture" %}
+      <div class="bg-green-50 border border-green-200 rounded-xl p-6 text-center">
+        <span class="material-icons-round text-green-500 text-5xl mb-2">check_circle</span>
+        <h3 class="text-lg font-bold text-green-900">Payment Successful!</h3>
+        <p class="text-sm text-green-700 mt-1">Your subscription is now active.</p>
+        {% if payment.settlement_time %}
+        <p class="text-xs text-green-600 mt-2">Settled at: {{ payment.settlement_time|date:"M d, Y H:i" }}</p>
+        {% endif %}
+      </div>
+      {% endif %}
+
+      {% if payment.status == "deny" or payment.status == "cancel" or payment.status == "expire" or payment.status == "failure" %}
+      <div class="bg-red-50 border border-red-200 rounded-xl p-6 text-center">
+        <span class="material-icons-round text-red-500 text-5xl mb-2">error</span>
+        <h3 class="text-lg font-bold text-red-900">Payment {{ payment.get_status_display }}</h3>
+        <p class="text-sm text-red-700 mt-1">Please try again or choose a different payment method.</p>
+      </div>
+      {% endif %}
+
+      <!-- Raw Payment Details -->
+      {% if details %}
+      <details class="mt-4">
+        <summary class="text-sm text-gray-500 cursor-pointer hover:text-gray-700">Payment Details (raw)</summary>
+        <pre class="mt-2 bg-gray-50 rounded-lg p-4 text-xs overflow-x-auto">{{ details|jsonify }}</pre>
+      </details>
+      {% endif %}
+
+      <!-- Midtrans Response -->
+      {% if payment.midtrans_response %}
+      <details>
+        <summary class="text-sm text-gray-500 cursor-pointer hover:text-gray-700">Midtrans Response (raw)</summary>
+        <pre class="mt-2 bg-gray-50 rounded-lg p-4 text-xs overflow-x-auto">{{ payment.midtrans_response|jsonify }}</pre>
+      </details>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

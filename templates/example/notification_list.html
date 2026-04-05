@@ -1,0 +1,45 @@
+{% extends "example/base.html" %}
+{% block title %}Notifications{% endblock %}
+{% block content %}
+<div class="mb-6 flex items-center justify-between">
+  <h1 class="text-2xl font-bold text-gray-900">Notifications</h1>
+  <span class="text-sm text-gray-500">{{ notifications|length }} total</span>
+</div>
+
+<div class="space-y-3" x-data>
+  {% for n in notifications %}
+  <div id="notif-{{ n.id }}" class="bg-white rounded-xl border border-gray-200 p-4 flex items-start gap-4 {% if n.status == 'queued' %}border-l-4 border-l-indigo-500{% endif %}">
+    <div class="flex-shrink-0 mt-0.5">
+      {% if n.notification_type == 'payment_success' %}
+      <span class="material-icons-round text-green-500">check_circle</span>
+      {% elif n.notification_type == 'payment_failed' %}
+      <span class="material-icons-round text-red-500">error</span>
+      {% elif n.notification_type == 'expiry_reminder' %}
+      <span class="material-icons-round text-yellow-500">warning</span>
+      {% else %}
+      <span class="material-icons-round text-blue-500">notifications</span>
+      {% endif %}
+    </div>
+    <div class="flex-1 min-w-0">
+      <p class="text-sm font-medium text-gray-900">{{ n.subject|default:n.get_notification_type_display }}</p>
+      <p class="text-sm text-gray-500 mt-0.5">{{ n.body|truncatewords:30 }}</p>
+      <p class="text-xs text-gray-400 mt-1">{{ n.created_at|timesince }} ago</p>
+    </div>
+    {% if n.status == 'queued' %}
+    <button
+      @click="fetch('{% url 'example:notification_mark_read' n.id %}', {method:'POST', headers:{'X-CSRFToken':'{{ csrf_token }}'}}).then(()=>{document.getElementById('notif-{{ n.id }}').classList.remove('border-l-4','border-l-indigo-500'); $el.remove()})"
+      class="flex-shrink-0 text-xs text-indigo-600 hover:text-indigo-500 font-medium">
+      Mark read
+    </button>
+    {% else %}
+    <span class="flex-shrink-0 text-xs text-gray-400">Read</span>
+    {% endif %}
+  </div>
+  {% empty %}
+  <div class="bg-white rounded-xl border border-gray-200 p-12 text-center text-gray-500">
+    <span class="material-icons-round text-4xl text-gray-300 mb-2 block">notifications_off</span>
+    No notifications yet.
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

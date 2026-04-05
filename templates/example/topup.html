@@ -1,0 +1,77 @@
+{% extends "example/base.html" %}
+{% load subscription_tags %}
+{% block title %}Top Up Wallet{% endblock %}
+{% block content %}
+<div class="mb-8">
+  <a href="{% url 'example:wallet_dashboard' %}" class="text-sm text-indigo-600 hover:text-indigo-500 mb-2 inline-flex items-center gap-1">
+    <span class="material-icons-round text-sm">arrow_back</span> Back to Wallet
+  </a>
+  <h1 class="text-2xl font-bold text-gray-900 mt-2">Top Up Wallet</h1>
+  <p class="text-gray-500 mt-1">Current balance: <strong>{{ wallet.balance|currency_idr }}</strong></p>
+</div>
+
+<form method="post" action="{% url 'example:process_topup' %}"
+      x-data="{ selectedMethod: '', selectedBank: 'bca', amount: '' }"
+      class="max-w-2xl">
+  {% csrf_token %}
+
+  <!-- Amount -->
+  <div class="bg-white rounded-xl border border-gray-200 p-6 mb-6">
+    <h2 class="text-lg font-semibold text-gray-900 mb-4">Amount</h2>
+    <div class="mb-4">
+      <label class="block text-sm font-medium text-gray-700 mb-2">Enter amount (IDR)</label>
+      <input type="number" name="amount" x-model="amount" min="10000" max="50000000" step="1000"
+             class="w-full px-4 py-3 border border-gray-300 rounded-lg text-lg font-medium focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+             placeholder="e.g. 100000" required>
+      <p class="text-xs text-gray-500 mt-1">Minimum Rp 10,000 &mdash; Maximum Rp 50,000,000</p>
+    </div>
+
+    <!-- Quick amount buttons -->
+    <div class="flex flex-wrap gap-2">
+      <button type="button" @click="amount = 50000" class="px-4 py-2 border border-gray-300 rounded-lg text-sm hover:bg-indigo-50 hover:border-indigo-300 transition-colors"
+              :class="{ 'bg-indigo-50 border-indigo-300 text-indigo-700': amount == 50000 }">Rp 50,000</button>
+      <button type="button" @click="amount = 100000" class="px-4 py-2 border border-gray-300 rounded-lg text-sm hover:bg-indigo-50 hover:border-indigo-300 transition-colors"
+              :class="{ 'bg-indigo-50 border-indigo-300 text-indigo-700': amount == 100000 }">Rp 100,000</button>
+      <button type="button" @click="amount = 250000" class="px-4 py-2 border border-gray-300 rounded-lg text-sm hover:bg-indigo-50 hover:border-indigo-300 transition-colors"
+              :class="{ 'bg-indigo-50 border-indigo-300 text-indigo-700': amount == 250000 }">Rp 250,000</button>
+      <button type="button" @click="amount = 500000" class="px-4 py-2 border border-gray-300 rounded-lg text-sm hover:bg-indigo-50 hover:border-indigo-300 transition-colors"
+              :class="{ 'bg-indigo-50 border-indigo-300 text-indigo-700': amount == 500000 }">Rp 500,000</button>
+      <button type="button" @click="amount = 1000000" class="px-4 py-2 border border-gray-300 rounded-lg text-sm hover:bg-indigo-50 hover:border-indigo-300 transition-colors"
+              :class="{ 'bg-indigo-50 border-indigo-300 text-indigo-700': amount == 1000000 }">Rp 1,000,000</button>
+    </div>
+  </div>
+
+  <!-- Payment Method -->
+  <div class="bg-white rounded-xl border border-gray-200 p-6 mb-6">
+    <h2 class="text-lg font-semibold text-gray-900 mb-4">Payment Method</h2>
+    <div class="space-y-3">
+      {% for method in topup_methods %}
+      <label class="flex items-center p-4 border rounded-lg cursor-pointer transition-all"
+             :class="selectedMethod === '{{ method.id }}' ? 'border-indigo-500 bg-indigo-50 ring-1 ring-indigo-500' : 'border-gray-200 hover:border-gray-300'">
+        <input type="radio" name="payment_type" value="{{ method.id }}" x-model="selectedMethod" class="sr-only">
+        <span class="material-icons-round text-gray-400 mr-3" :class="selectedMethod === '{{ method.id }}' && 'text-indigo-500'">{{ method.icon }}</span>
+        <span class="font-medium text-gray-900">{{ method.name }}</span>
+      </label>
+
+      {% if method.banks %}
+      <div x-show="selectedMethod === '{{ method.id }}'" x-cloak class="ml-10 mt-2 flex flex-wrap gap-2">
+        {% for bank in method.banks %}
+        <label class="px-3 py-1.5 border rounded-md text-sm cursor-pointer transition-all"
+               :class="selectedBank === '{{ bank }}' ? 'border-indigo-500 bg-indigo-50 text-indigo-700' : 'border-gray-200 text-gray-700 hover:border-gray-300'">
+          <input type="radio" name="bank" value="{{ bank }}" x-model="selectedBank" class="sr-only">
+          {{ bank|upper }}
+        </label>
+        {% endfor %}
+      </div>
+      {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Submit -->
+  <button type="submit" :disabled="!selectedMethod || !amount || amount < 10000"
+          class="w-full py-3 px-4 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed shadow-sm">
+    Proceed to Payment
+  </button>
+</form>
+{% endblock %}

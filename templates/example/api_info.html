@@ -1,0 +1,101 @@
+{% extends "example/base.html" %}
+{% block title %}API & Callback Info{% endblock %}
+{% block content %}
+<div class="mb-6">
+  <h1 class="text-2xl font-bold text-gray-900">API & Callback Information</h1>
+  <p class="text-gray-500 mt-1">Configuration details for your Midtrans dashboard and API integration.</p>
+</div>
+
+<div class="space-y-6 max-w-3xl">
+  <!-- Callback URL -->
+  <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-6">
+    <h2 class="text-lg font-bold text-indigo-900 flex items-center gap-2">
+      <span class="material-icons-round">webhook</span>
+      Payment Notification URL (Webhook)
+    </h2>
+    <p class="text-sm text-indigo-700 mt-2">Set this URL in your Midtrans Dashboard under <strong>Settings &rarr; Configuration &rarr; Payment Notification URL</strong>:</p>
+    <div class="mt-3 bg-white rounded-lg p-4 font-mono text-sm flex items-center justify-between border border-indigo-200" x-data="{copied:false}">
+      <code class="text-indigo-800 break-all">{{ webhook_url }}</code>
+      <button @click="navigator.clipboard.writeText('{{ webhook_url }}'); copied=true; setTimeout(()=>copied=false, 2000)" class="ml-3 flex-shrink-0 text-indigo-600 hover:text-indigo-500">
+        <span x-show="!copied" class="material-icons-round text-sm">content_copy</span>
+        <span x-show="copied" class="text-xs font-medium">Copied!</span>
+      </button>
+    </div>
+    <div class="mt-3 text-xs text-indigo-600 space-y-1">
+      <p><strong>Local development:</strong> Use <code class="bg-white px-1 rounded">ngrok http 8000</code> to expose your local server, then set the URL as <code class="bg-white px-1 rounded">https://&lt;your-ngrok-id&gt;.ngrok.io/api/subscriptions/webhook/notification/</code></p>
+      <p><strong>Production:</strong> <code class="bg-white px-1 rounded">https://yourdomain.com/api/subscriptions/webhook/notification/</code></p>
+    </div>
+  </div>
+
+  <!-- Redirect URLs -->
+  <div class="bg-white rounded-xl border border-gray-200 p-6">
+    <h2 class="text-lg font-bold flex items-center gap-2">
+      <span class="material-icons-round text-gray-600">open_in_new</span>
+      Redirect URLs
+    </h2>
+    <p class="text-sm text-gray-500 mt-1">Set these in <strong>Settings &rarr; Configuration &rarr; Redirection</strong>:</p>
+    <dl class="mt-4 space-y-3 text-sm">
+      <div class="flex items-start gap-3">
+        <dt class="font-medium text-gray-700 w-32">Finish URL:</dt>
+        <dd class="font-mono text-gray-600 break-all">{{ base_url }}/example/payment/callback/?status=finish</dd>
+      </div>
+      <div class="flex items-start gap-3">
+        <dt class="font-medium text-gray-700 w-32">Unfinish URL:</dt>
+        <dd class="font-mono text-gray-600 break-all">{{ base_url }}/example/payment/callback/?status=unfinish</dd>
+      </div>
+      <div class="flex items-start gap-3">
+        <dt class="font-medium text-gray-700 w-32">Error URL:</dt>
+        <dd class="font-mono text-gray-600 break-all">{{ base_url }}/example/payment/callback/?status=error</dd>
+      </div>
+    </dl>
+  </div>
+
+  <!-- REST API Endpoints -->
+  <div class="bg-white rounded-xl border border-gray-200 p-6">
+    <h2 class="text-lg font-bold flex items-center gap-2">
+      <span class="material-icons-round text-gray-600">api</span>
+      REST API Endpoints
+    </h2>
+    <div class="mt-4 overflow-x-auto">
+      <table class="min-w-full text-sm">
+        <thead>
+          <tr class="border-b">
+            <th class="text-left py-2 pr-4 font-medium text-gray-500">Method</th>
+            <th class="text-left py-2 pr-4 font-medium text-gray-500">Endpoint</th>
+            <th class="text-left py-2 font-medium text-gray-500">Description</th>
+          </tr>
+        </thead>
+        <tbody class="font-mono divide-y divide-gray-100">
+          {% for ep in endpoints %}
+          <tr>
+            <td class="py-2 pr-4"><span class="px-2 py-0.5 rounded text-xs font-bold {% if ep.method == 'GET' %}bg-green-100 text-green-700{% elif ep.method == 'POST' %}bg-blue-100 text-blue-700{% elif ep.method == 'PUT' %}bg-yellow-100 text-yellow-700{% elif ep.method == 'DELETE' %}bg-red-100 text-red-700{% else %}bg-gray-100 text-gray-700{% endif %}">{{ ep.method }}</span></td>
+            <td class="py-2 pr-4 text-gray-600">{{ ep.url }}</td>
+            <td class="py-2 text-gray-500 font-sans">{{ ep.desc }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- .env Configuration -->
+  <div class="bg-white rounded-xl border border-gray-200 p-6">
+    <h2 class="text-lg font-bold flex items-center gap-2">
+      <span class="material-icons-round text-gray-600">settings</span>
+      Environment Variables (.env)
+    </h2>
+    <pre class="mt-4 bg-gray-900 text-green-400 p-4 rounded-lg text-sm overflow-x-auto">
+# Midtrans Configuration
+MIDTRANS_SERVER_KEY=your-server-key
+MIDTRANS_CLIENT_KEY=your-client-key
+MIDTRANS_MERCHANT_ID=your-merchant-id
+MIDTRANS_IS_PRODUCTION=False
+MIDTRANS_NOTIFICATION_URL=https://your-domain.com/api/subscriptions/webhook/notification/
+
+# Django
+SECRET_KEY=your-secret-key
+DEBUG=True
+ALLOWED_HOSTS=localhost,127.0.0.1</pre>
+  </div>
+</div>
+{% endblock %}

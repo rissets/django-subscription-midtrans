@@ -1,0 +1,87 @@
+{% extends "example/base.html" %}
+{% load subscription_tags %}
+{% block title %}Invoice {{ invoice.invoice_number }}{% endblock %}
+{% block content %}
+<div class="mb-6 flex items-center justify-between">
+  <h1 class="text-2xl font-bold text-gray-900">Invoice {{ invoice.invoice_number }}</h1>
+  <a href="{% url 'example:invoice_list' %}" class="text-indigo-600 hover:text-indigo-500 text-sm">&larr; All Invoices</a>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+  <div class="lg:col-span-2 space-y-6">
+    <div class="bg-white rounded-xl border border-gray-200 p-6">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <p class="text-sm text-gray-500">Invoice Number</p>
+          <p class="font-mono font-medium">{{ invoice.invoice_number }}</p>
+        </div>
+        <span class="inline-flex px-3 py-1 text-sm font-medium rounded-full {{ invoice.status|status_badge_class }}">{{ invoice.get_status_display }}</span>
+      </div>
+      <dl class="grid grid-cols-2 gap-4 text-sm">
+        <div><dt class="text-gray-500">Issue Date</dt><dd>{{ invoice.issue_date|date:"M d, Y" }}</dd></div>
+        <div><dt class="text-gray-500">Due Date</dt><dd>{{ invoice.due_date|date:"M d, Y" }}</dd></div>
+        {% if invoice.paid_date %}<div><dt class="text-gray-500">Paid Date</dt><dd>{{ invoice.paid_date|date:"M d, Y" }}</dd></div>{% endif %}
+        {% if invoice.subscription %}<div><dt class="text-gray-500">Plan</dt><dd>{{ invoice.subscription.plan.name }}</dd></div>{% endif %}
+      </dl>
+    </div>
+
+    <!-- Line Items -->
+    <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+      <div class="px-6 py-4 border-b border-gray-200"><h3 class="font-semibold">Line Items</h3></div>
+      <table class="min-w-full divide-y divide-gray-200">
+        <thead class="bg-gray-50">
+          <tr>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Description</th>
+            <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Qty</th>
+            <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Unit Price</th>
+            <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Amount</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-200">
+          {% for item in items %}
+          <tr>
+            <td class="px-6 py-4 text-sm">{{ item.description }}</td>
+            <td class="px-6 py-4 text-sm text-right">{{ item.quantity }}</td>
+            <td class="px-6 py-4 text-sm text-right">{{ item.unit_price|currency_idr }}</td>
+            <td class="px-6 py-4 text-sm text-right font-medium">{{ item.amount|currency_idr }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="4" class="px-6 py-8 text-center text-gray-500">No line items.</td></tr>
+          {% endfor %}
+        </tbody>
+        <tfoot class="bg-gray-50">
+          <tr>
+            <td colspan="3" class="px-6 py-4 text-sm font-semibold text-right">Subtotal</td>
+            <td class="px-6 py-4 text-sm font-semibold text-right">{{ invoice.subtotal|currency_idr }}</td>
+          </tr>
+          {% if invoice.tax_amount %}
+          <tr>
+            <td colspan="3" class="px-6 py-4 text-sm text-right text-gray-500">Tax</td>
+            <td class="px-6 py-4 text-sm text-right">{{ invoice.tax_amount|currency_idr }}</td>
+          </tr>
+          {% endif %}
+          {% if invoice.discount_amount %}
+          <tr>
+            <td colspan="3" class="px-6 py-4 text-sm text-right text-gray-500">Discount</td>
+            <td class="px-6 py-4 text-sm text-right text-green-600">-{{ invoice.discount_amount|currency_idr }}</td>
+          </tr>
+          {% endif %}
+          <tr class="border-t-2 border-gray-300">
+            <td colspan="3" class="px-6 py-4 text-base font-bold text-right">Total</td>
+            <td class="px-6 py-4 text-base font-bold text-right">{{ invoice.total_amount|currency_idr }}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  </div>
+
+  <div>
+    {% if invoice.notes %}
+    <div class="bg-white rounded-xl border border-gray-200 p-4">
+      <h4 class="font-semibold text-sm mb-2">Notes</h4>
+      <p class="text-sm text-gray-600">{{ invoice.notes }}</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

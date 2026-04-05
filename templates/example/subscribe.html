@@ -1,0 +1,222 @@
+{% extends "example/base.html" %}
+{% load subscription_tags %}
+{% block title %}Subscribe to {{ plan.name }}{% endblock %}
+
+{% block extra_head %}
+<script id="midtrans-script" src="{{ midtrans_js_url }}" data-environment="{{ midtrans_environment }}" data-client-key="{{ midtrans_client_key }}" type="text/javascript"></script>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto">
+  <div class="mb-8">
+    <a href="{% url 'example:landing' %}" class="inline-flex items-center text-sm text-gray-500 hover:text-gray-700 mb-4">
+      <span class="material-icons-round text-sm mr-1">arrow_back</span> Back to Plans
+    </a>
+    <h1 class="text-2xl font-bold text-gray-900">Subscribe to {{ plan.name }}</h1>
+    <p class="text-gray-500 mt-1">{{ plan.price|currency_idr }}/{{ plan.get_interval_unit_display|lower }} &mdash; {{ plan.description }}</p>
+  </div>
+
+  <!-- Payment Method Selection -->
+  <div x-data="{
+    selectedMethod: '',
+    selectedBank: 'bca',
+    cardNumber: '',
+    cardExpMonth: '',
+    cardExpYear: '',
+    cardCvv: '',
+    isProcessing: false,
+    cardError: ''
+  }" class="space-y-6">
+    <div class="bg-white rounded-xl border border-gray-200 p-6">
+      <h2 class="text-lg font-semibold text-gray-900 mb-4">Choose Payment Method</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        {% for method in payment_methods %}
+        <label @click="selectedMethod = '{{ method.id }}'"
+               :class="selectedMethod === '{{ method.id }}' ? 'border-indigo-500 bg-indigo-50 ring-2 ring-indigo-200' : 'border-gray-200 hover:border-gray-300'"
+               class="relative flex items-start gap-3 p-4 rounded-xl border cursor-pointer transition-all">
+          <input type="radio" name="payment_type_select" value="{{ method.id }}" x-model="selectedMethod" class="sr-only">
+          <span class="material-icons-round text-2xl" :class="selectedMethod === '{{ method.id }}' ? 'text-indigo-600' : 'text-gray-400'">{{ method.icon }}</span>
+          <div>
+            <p class="font-medium text-sm text-gray-900">{{ method.name }}</p>
+            <p class="text-xs text-gray-500">{{ method.description }}</p>
+          </div>
+          <span x-show="selectedMethod === '{{ method.id }}'" class="absolute top-3 right-3 material-icons-round text-indigo-600 text-sm">check_circle</span>
+        </label>
+        {% endfor %}
+
+        <!-- Wallet Payment Option -->
+        {% if wallet_balance is not None %}
+        <label @click="selectedMethod = 'wallet'"
+               :class="selectedMethod === 'wallet' ? 'border-indigo-500 bg-indigo-50 ring-2 ring-indigo-200' : 'border-gray-200 hover:border-gray-300'"
+               class="relative flex items-start gap-3 p-4 rounded-xl border cursor-pointer transition-all">
+          <input type="radio" name="payment_type_select" value="wallet" x-model="selectedMethod" class="sr-only">
+          <span class="material-icons-round text-2xl" :class="selectedMethod === 'wallet' ? 'text-indigo-600' : 'text-gray-400'">account_balance_wallet</span>
+          <div>
+            <p class="font-medium text-sm text-gray-900">Wallet Balance</p>
+            <p class="text-xs text-gray-500">Pay from your wallet &mdash; Balance: {{ wallet_balance|currency_idr }}</p>
+          </div>
+          <span x-show="selectedMethod === 'wallet'" class="absolute top-3 right-3 material-icons-round text-indigo-600 text-sm">check_circle</span>
+        </label>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Bank Selection (for bank_transfer) -->
+    <div x-show="selectedMethod === 'bank_transfer'" x-cloak class="bg-white rounded-xl border border-gray-200 p-6 fade-in">
+      <h3 class="text-md font-semibold text-gray-900 mb-3">Select Bank</h3>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {% for bank in payment_methods.0.banks %}
+        <label @click="selectedBank = '{{ bank }}'"
+               :class="selectedBank === '{{ bank }}' ? 'border-indigo-500 bg-indigo-50' : 'border-gray-200'"
+               class="flex items-center justify-center p-3 rounded-lg border cursor-pointer text-sm font-medium uppercase transition-all hover:border-gray-300">
+          <input type="radio" name="bank_select" value="{{ bank }}" x-model="selectedBank" class="sr-only">
+          {{ bank }}
+        </label>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Credit Card Form -->
+    <div x-show="selectedMethod === 'credit_card'" x-cloak class="bg-white rounded-xl border border-gray-200 p-6 fade-in">
+      <h3 class="text-md font-semibold text-gray-900 mb-3">Card Details</h3>
+      <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-3 mb-4">
+        <p class="text-xs text-yellow-700"><span class="font-medium">Sandbox test card:</span> <code class="bg-yellow-100 px-1 rounded">4811 1111 1111 1114</code> &bull; CVV: <code class="bg-yellow-100 px-1 rounded">123</code> &bull; Exp: any future date</p>
+      </div>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Card Number</label>
+          <input type="text" x-model="cardNumber" placeholder="4811 1111 1111 1114" maxlength="19"
+                 class="w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-200 focus:border-indigo-500 outline-none"
+                 @input="cardNumber = $event.target.value.replace(/\D/g, '').replace(/(.{4})/g, '$1 ').trim()">
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Month</label>
+            <input type="text" x-model="cardExpMonth" placeholder="MM" maxlength="2"
+                   class="w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-200 focus:border-indigo-500 outline-none">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Year</label>
+            <input type="text" x-model="cardExpYear" placeholder="YYYY" maxlength="4"
+                   class="w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-200 focus:border-indigo-500 outline-none">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">CVV</label>
+            <input type="password" x-model="cardCvv" placeholder="123" maxlength="4"
+                   class="w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-200 focus:border-indigo-500 outline-none">
+          </div>
+        </div>
+        <p x-show="cardError" x-text="cardError" class="text-sm text-red-600"></p>
+      </div>
+    </div>
+
+    <!-- Wallet Info -->
+    {% if wallet_balance is not None %}
+    <div x-show="selectedMethod === 'wallet'" x-cloak class="fade-in">
+      {% if can_afford_plan %}
+      <div class="bg-green-50 border border-green-200 rounded-xl p-6">
+        <div class="flex items-start gap-3">
+          <span class="material-icons-round text-green-500">check_circle</span>
+          <div>
+            <p class="text-sm font-medium text-green-800">Sufficient Balance</p>
+            <p class="text-sm text-green-700 mt-1">Your wallet balance ({{ wallet_balance|currency_idr }}) covers the plan price ({{ plan.price|currency_idr }}).</p>
+          </div>
+        </div>
+      </div>
+      {% else %}
+      <div class="bg-red-50 border border-red-200 rounded-xl p-6">
+        <div class="flex items-start gap-3">
+          <span class="material-icons-round text-red-500">error</span>
+          <div>
+            <p class="text-sm font-medium text-red-800">Insufficient Balance</p>
+            <p class="text-sm text-red-700 mt-1">Your balance ({{ wallet_balance|currency_idr }}) is not enough. You need {{ plan.price|currency_idr }}.</p>
+            <a href="{% url 'example:wallet_topup' %}" class="inline-flex items-center mt-2 px-4 py-2 bg-red-600 text-white text-sm rounded-lg hover:bg-red-700">
+              <span class="material-icons-round text-sm mr-1">add</span> Top Up Wallet
+            </a>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    <!-- Summary & Submit -->
+    <div x-show="selectedMethod" x-cloak class="bg-white rounded-xl border border-gray-200 p-6 fade-in">
+      <h3 class="text-md font-semibold text-gray-900 mb-4">Order Summary</h3>
+      <div class="space-y-2 text-sm">
+        <div class="flex justify-between"><span class="text-gray-500">Plan</span><span class="font-medium">{{ plan.name }}</span></div>
+        <div class="flex justify-between"><span class="text-gray-500">Price</span><span class="font-medium">{{ plan.price|currency_idr }}</span></div>
+        <div class="flex justify-between"><span class="text-gray-500">Billing Cycle</span><span class="font-medium">{{ plan.get_interval_display }}</span></div>
+        {% if plan.trial_period_days > 0 %}
+        <div class="flex justify-between"><span class="text-gray-500">Free Trial</span><span class="font-medium text-green-600">{{ plan.trial_period_days }} days</span></div>
+        {% endif %}
+        <hr class="my-3">
+        <div class="flex justify-between text-base"><span class="font-medium">Total Due Today</span><span class="font-bold text-gray-900">{% if plan.trial_period_days > 0 %}Rp 0 (trial){% else %}{{ plan.price|currency_idr }}{% endif %}</span></div>
+      </div>
+
+      <form method="post" action="{% url 'example:process_subscription' plan.slug %}" class="mt-6" id="subscribeForm">
+        {% csrf_token %}
+        <input type="hidden" name="payment_type" :value="selectedMethod">
+        <input type="hidden" name="bank" :value="selectedBank">
+        <input type="hidden" name="token" id="card_token" value="">
+        <input type="hidden" name="phone" value="">
+        <button type="submit" :disabled="isProcessing{% if wallet_balance is not None %} || (selectedMethod === 'wallet' && !{{ can_afford_plan|yesno:'true,false' }}){% endif %}"
+                :class="isProcessing ? 'bg-gray-400 cursor-not-allowed' : 'bg-indigo-600 hover:bg-indigo-700'"
+                class="w-full text-white rounded-lg px-6 py-3 text-sm font-medium transition-colors flex items-center justify-center gap-2 disabled:opacity-50">
+          <span x-show="!isProcessing" class="material-icons-round text-sm">lock</span>
+          <svg x-show="isProcessing" class="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg>
+          <span x-text="isProcessing ? 'Processing...' : (selectedMethod === 'wallet' ? 'Pay from Wallet' : 'Subscribe & Pay')"></span>
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.getElementById('subscribeForm').addEventListener('submit', function(e) {
+  const form = e.target;
+  const selectedMethod = form.querySelector('[name=payment_type]').value;
+  const alpineData = Alpine.$data(form.closest('[x-data]'));
+
+  if (selectedMethod === 'credit_card') {
+    e.preventDefault();
+    alpineData.cardError = '';
+    alpineData.isProcessing = true;
+
+    var cardNum = alpineData.cardNumber.replace(/\s/g, '');
+    if (!cardNum || cardNum.length < 13) {
+      alpineData.cardError = 'Please enter a valid card number.';
+      alpineData.isProcessing = false;
+      return;
+    }
+    if (!alpineData.cardExpMonth || !alpineData.cardExpYear || !alpineData.cardCvv) {
+      alpineData.cardError = 'Please fill in all card fields.';
+      alpineData.isProcessing = false;
+      return;
+    }
+
+    MidtransNew3ds.getCardToken({
+      card_number: cardNum,
+      card_exp_month: alpineData.cardExpMonth,
+      card_exp_year: alpineData.cardExpYear,
+      card_cvv: alpineData.cardCvv,
+      client_key: '{{ midtrans_client_key }}'
+    }, {
+      onSuccess: function(response) {
+        document.getElementById('card_token').value = response.token_id;
+        alpineData.isProcessing = false;
+        form.submit();
+      },
+      onFailure: function(response) {
+        alpineData.cardError = response.status_message || 'Card token generation failed. Please check your card details.';
+        alpineData.isProcessing = false;
+      }
+    });
+  } else {
+    alpineData.isProcessing = true;
+  }
+});
+</script>
+{% endblock %}
