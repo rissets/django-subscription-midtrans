@@ -1,0 +1,18 @@
+include LICENSE
+include README.md
+include requirements.txt
+
+recursive-include subscriptions/templates *.html
+recursive-include subscriptions/static *
+recursive-include subscriptions/management *.py
+recursive-include subscriptions/migrations *.py
+
+recursive-exclude docs *
+recursive-exclude example *
+recursive-exclude config *
+recursive-exclude templates *
+recursive-exclude staticfiles *
+exclude manage.py
+exclude db.sqlite3
+exclude .env
+exclude .env.example

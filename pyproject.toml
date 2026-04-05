@@ -1,0 +1,88 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel>=0.41"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "django-subscription-midtrans"
+version = "0.1.1"
+description = "Django subscription management with Midtrans payment gateway integration"
+readme = "README.md"
+license = {file = "LICENSE"}
+requires-python = ">=3.10"
+authors = [
+    {name = "Danang Hari Setiawan", email = "dananghariss@gmail.com"},
+]
+keywords = [
+    "django",
+    "subscription",
+    "midtrans",
+    "payment",
+    "recurring-billing",
+    "saas",
+    "indonesia",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Web Environment",
+    "Framework :: Django",
+    "Framework :: Django :: 4.2",
+    "Framework :: Django :: 5.0",
+    "Framework :: Django :: 5.1",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Internet :: WWW/HTTP",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+]
+dependencies = [
+    "Django>=4.2,<6.0",
+    "djangorestframework>=3.14",
+    "django-filter>=23.0",
+    "celery>=5.3",
+    "django-celery-beat>=2.5",
+    "redis>=5.0",
+    "requests>=2.31",
+    "httpx>=0.25",
+    "python-decouple>=3.8",
+    "uuid7>=0.1.0",
+]
+
+[project.optional-dependencies]
+admin = ["django-unfold>=0.40.0"]
+docs = [
+    "sphinx>=7.0",
+    "furo>=2024.0",
+    "sphinxcontrib-mermaid>=0.9",
+    "sphinx-copybutton>=0.5",
+    "myst-parser>=2.0",
+]
+dev = [
+    "django-subscription-midtrans[admin,docs]",
+    "factory-boy>=3.3",
+    "pytest>=7.0",
+    "pytest-django>=4.5",
+]
+
+[project.urls]
+Homepage = "https://github.com/danangharissetiawan/django-subscription-midtrans"
+Documentation = "https://django-subscription-midtrans.readthedocs.io"
+Repository = "https://github.com/danangharissetiawan/django-subscription-midtrans"
+Issues = "https://github.com/danangharissetiawan/django-subscription-midtrans/issues"
+Changelog = "https://github.com/danangharissetiawan/django-subscription-midtrans/blob/main/docs/changelog.md"
+
+[tool.setuptools.packages.find]
+include = ["subscriptions*"]
+exclude = ["config*", "example*", "templates*", "staticfiles*", "docs*"]
+
+[tool.setuptools.package-data]
+subscriptions = [
+    "templates/**/*.html",
+    "static/**/*",
+    "management/commands/*.py",
+    "migrations/*.py",
+]
