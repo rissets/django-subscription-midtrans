@@ -1,4 +1,4 @@
-<![CDATA[# Django Subscription Midtrans
+# Django Subscription Midtrans
 
 [![Python](https://img.shields.io/badge/python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white)](https://python.org)
 [![Django](https://img.shields.io/badge/django-4.2%2B-092E20?style=flat-square&logo=django&logoColor=white)](https://djangoproject.com)
@@ -28,17 +28,13 @@ A production-ready Django package for subscription billing with Midtrans Core AP
 
 ## Architecture
 
-```
- Django Unfold Admin UI
-────────────────────────────────────────────────────────
- REST API  (DRF ViewSets + Serializers)
-────────────────────────────────────────────────────────
- Service Layer  (SubscriptionService, WalletService)
-────────────────────────────────────────────────────────
- Models/ORM  |  MidtransClient  |  Celery Tasks (Beat)
-────────────────────────────────────────────────────────
- Midtrans Core API  (v2/charge, v1/subscriptions)
-```
+| Layer | Components |
+|-------|------------|
+| **Admin UI** | Django Unfold Admin |
+| **REST API** | DRF ViewSets + Serializers |
+| **Service Layer** | SubscriptionService, WalletService |
+| **Data / Integration** | Models/ORM, MidtransClient, Celery Tasks (Beat) |
+| **External** | Midtrans Core API (v2/charge, v1/subscriptions) |
 
 For detailed Mermaid diagrams, see the [Architecture Diagrams](docs/diagrams/) documentation.
 
@@ -60,7 +56,7 @@ cd django-subscription-midtrans
 pip install -e ".[dev]"
 ```
 
-### Step 1: Add to INSTALLED\_APPS
+### Step 1: Add to INSTALLED_APPS
 
 ```python
 INSTALLED_APPS = [
@@ -794,17 +790,17 @@ MIDTRANS_NOTIFICATION_URL=https://yourdomain.com/api/subscriptions/webhook/notif
 
 ### Production Checklist
 
-- [ ] Set `DEBUG=False`
-- [ ] Use PostgreSQL (not SQLite)
-- [ ] Set `MIDTRANS_IS_PRODUCTION=True`
-- [ ] Use production Midtrans keys (not sandbox)
-- [ ] Configure `MIDTRANS_NOTIFICATION_URL` to your public HTTPS URL
-- [ ] Run `python manage.py collectstatic`
-- [ ] Run `python manage.py migrate`
-- [ ] Run `python manage.py setup_periodic_tasks`
-- [ ] Use a process manager (systemd, supervisor) for Celery workers
-- [ ] Configure HTTPS (required by Midtrans for production)
-- [ ] Set up monitoring for Celery tasks and webhook logs
+- Set `DEBUG=False`
+- Use PostgreSQL (not SQLite)
+- Set `MIDTRANS_IS_PRODUCTION=True`
+- Use production Midtrans keys (not sandbox)
+- Configure `MIDTRANS_NOTIFICATION_URL` to your public HTTPS URL
+- Run `python manage.py collectstatic`
+- Run `python manage.py migrate`
+- Run `python manage.py setup_periodic_tasks`
+- Use a process manager (systemd, supervisor) for Celery workers
+- Configure HTTPS (required by Midtrans for production)
+- Set up monitoring for Celery tasks and webhook logs
 
 ### Systemd Services
 
@@ -906,50 +902,15 @@ volumes:
 
 ## Project Structure
 
-```
-django-subscription-midtrans/
-├── config/                     # Django project configuration
-│   ├── __init__.py             # Celery app import
-│   ├── celery.py               # Celery configuration
-│   ├── settings.py             # Django settings
-│   ├── urls.py                 # Root URL routing
-│   └── wsgi.py                 # WSGI entry point
-├── subscriptions/              # Main reusable package
-│   ├── __init__.py             # App config
-│   ├── admin.py                # Django Unfold admin
-│   ├── apps.py                 # AppConfig
-│   ├── client.py               # Midtrans Core API client
-│   ├── middleware.py            # Subscription access middleware
-│   ├── models.py               # Database models (10 models)
-│   ├── serializers.py          # DRF serializers
-│   ├── services.py             # Business logic layer
-│   ├── signals.py              # Django signals (20+ events)
-│   ├── tasks.py                # Celery periodic tasks
-│   ├── urls.py                 # API URL routing
-│   ├── views.py                # DRF ViewSets
-│   ├── management/commands/
-│   │   ├── seed_plans.py       # Create sample plans
-│   │   └── setup_periodic_tasks.py
-│   ├── migrations/
-│   └── tests/
-│       ├── factories.py
-│       ├── test_client.py
-│       ├── test_middleware.py
-│       ├── test_models.py
-│       ├── test_services.py
-│       └── test_views.py
-├── example/                    # Example Django app (demo)
-│   ├── views.py                # Template-based views
-│   ├── urls.py                 # Example URL routing
-│   └── templatetags/
-│       └── subscription_tags.py
-├── templates/example/          # HTML templates (Tailwind CSS)
-├── docs/                       # Sphinx documentation
-├── pyproject.toml              # PyPI package config
-├── requirements.txt            # Dependencies
-├── .env.example                # Environment template
-└── README.md
-```
+| Directory | Description |
+|-----------|-------------|
+| `config/` | Django project settings, Celery config, URL routing, WSGI |
+| `subscriptions/` | Main reusable package (models, services, views, signals, tasks, admin, middleware, client) |
+| `subscriptions/tests/` | Test suite with factories |
+| `subscriptions/management/commands/` | `seed_plans`, `setup_periodic_tasks` management commands |
+| `example/` | Example Django app with template-based views and template tags |
+| `templates/example/` | HTML templates (Tailwind CSS) |
+| `docs/` | Sphinx documentation |
 
 ## License
 
@@ -970,4 +931,3 @@ This project is licensed under the MIT License — see the [LICENSE](LICENSE) fi
 - [Django REST Framework](https://www.django-rest-framework.org/)
 - [Celery Documentation](https://docs.celeryq.dev/)
 - [Django Unfold Admin](https://github.com/unfoldadmin/django-unfold)
-]]>
